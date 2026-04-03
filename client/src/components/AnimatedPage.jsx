@@ -1,11 +1,20 @@
 import { motion, useReducedMotion } from "framer-motion";
 
+export const smoothEase = [0.22, 1, 0.36, 1];
+
+export const smoothSpring = {
+  type: "spring",
+  stiffness: 260,
+  damping: 24,
+  mass: 0.7
+};
+
 export const staggerContainer = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.08,
+      staggerChildren: 0.06,
       delayChildren: 0.05
     }
   }
@@ -17,8 +26,8 @@ export const fadeInUp = {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.45,
-      ease: [0.22, 1, 0.36, 1]
+      duration: 0.36,
+      ease: smoothEase
     }
   }
 };
@@ -33,10 +42,10 @@ export default function AnimatedPage({ children, className = "" }) {
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
+      initial={{ opacity: 0, y: 16, filter: "blur(3px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      exit={{ opacity: 0, y: -14, filter: "blur(4px)" }}
-      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, y: -10, filter: "blur(3px)" }}
+      transition={{ duration: 0.34, ease: smoothEase }}
     >
       {children}
     </motion.div>

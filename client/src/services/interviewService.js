@@ -5,6 +5,16 @@ export const startInterviewSession = async (token, payload) => {
   return data;
 };
 
+export const launchInterviewSession = async (token, sessionId) => {
+  const { data } = await api.post(`/interview/launch/${sessionId}`, {}, authHeaders(token));
+  return data;
+};
+
+export const getInterviewSessionState = async (token, sessionId) => {
+  const { data } = await api.get(`/interview/session/${sessionId}`, authHeaders(token));
+  return data;
+};
+
 export const sendRealtimeAnswer = async (token, payload) => {
   const { data } = await api.post("/interview/realtime", payload, authHeaders(token));
   return data;

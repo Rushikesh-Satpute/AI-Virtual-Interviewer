@@ -8,10 +8,20 @@ const feedbackSchema = new mongoose.Schema(
     idealAnswer: String,
     communicationScore: Number,
     liveInsights: {
+      analysisStage: String,
       liveScore: Number,
+      dimensions: {
+        technicalAccuracy: Number,
+        conceptCoverage: Number,
+        answerStructure: Number,
+        communicationClarity: Number
+      },
       missingKeywords: [String],
       suggestions: [String],
-      detectedKeywords: [String]
+      detectedKeywords: [String],
+      coachingMove: String,
+      partialWordCount: Number,
+      deltaPreview: String
     }
   },
   { _id: false }
@@ -40,7 +50,26 @@ const interviewSessionSchema = new mongoose.Schema(
     },
     domain: {
       type: String,
-      enum: ["DSA", "Web Dev", "Core CS", "HR"],
+      enum: [
+        "JavaScript",
+        "Python",
+        "Java",
+        "C++",
+        "Data Structures & Algorithms",
+        "Object-Oriented Programming",
+        "Frontend Development",
+        "Backend Development",
+        "Full Stack Development",
+        "Database (SQL / NoSQL)",
+        "Machine Learning",
+        "Artificial Intelligence",
+        "DevOps",
+        "HR / Behavioral",
+        "DSA",
+        "Web Dev",
+        "Core CS",
+        "HR"
+      ],
       required: true
     },
     difficulty: {
@@ -55,8 +84,16 @@ const interviewSessionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["active", "completed"],
+      enum: ["scheduled", "active", "completed"],
       default: "active"
+    },
+    scheduledFor: Date,
+    startedAt: Date,
+    timeWindowMinutes: {
+      type: Number,
+      default: 20,
+      min: 5,
+      max: 120
     },
     questionPool: [String],
     turns: [turnSchema],

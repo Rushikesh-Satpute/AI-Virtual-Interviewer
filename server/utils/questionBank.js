@@ -121,6 +121,118 @@ const QUESTION_BANK = {
   ]
 };
 
+const ADDITIONAL_DOMAIN_QUESTIONS = {
+  JavaScript: [
+    { difficulty: "Easy", question: "Explain the difference between var, let, and const with practical scoping examples." },
+    { difficulty: "Easy", question: "What is event delegation in JavaScript and why is it useful?" },
+    { difficulty: "Medium", question: "How does the JavaScript event loop handle microtasks and macrotasks?" },
+    { difficulty: "Medium", question: "How would you prevent memory leaks in long-running browser applications?" },
+    { difficulty: "Hard", question: "How would you build a custom Promise implementation with chaining support?" },
+    { difficulty: "Hard", question: "How would you optimize bundle runtime performance for a large JS application?" }
+  ],
+  Python: [
+    { difficulty: "Easy", question: "What are Python list comprehensions and when would you avoid them?" },
+    { difficulty: "Easy", question: "Explain Python mutability with examples of common pitfalls." },
+    { difficulty: "Medium", question: "How do generators improve memory efficiency in data processing pipelines?" },
+    { difficulty: "Medium", question: "How would you structure Python modules and packages in a scalable project?" },
+    { difficulty: "Hard", question: "How would you tune concurrency in Python for IO-bound vs CPU-bound workloads?" },
+    { difficulty: "Hard", question: "How would you design robust retry and timeout handling for Python services?" }
+  ],
+  Java: [
+    { difficulty: "Easy", question: "Explain the differences between JDK, JRE, and JVM." },
+    { difficulty: "Easy", question: "What is the purpose of interfaces in Java?" },
+    { difficulty: "Medium", question: "How does Java garbage collection work, and when does tuning matter?" },
+    { difficulty: "Medium", question: "How would you design thread-safe code using synchronized blocks and locks?" },
+    { difficulty: "Hard", question: "How would you design high-throughput Java services with minimal GC pauses?" },
+    { difficulty: "Hard", question: "Compare CompletableFuture-based async flow with reactive streams in Java." }
+  ],
+  "C++": [
+    { difficulty: "Easy", question: "What are pointers and references in C++, and when should each be used?" },
+    { difficulty: "Easy", question: "Explain stack vs heap allocation in C++." },
+    { difficulty: "Medium", question: "How does RAII improve reliability in resource management?" },
+    { difficulty: "Medium", question: "What are move semantics and why are they important for performance?" },
+    { difficulty: "Hard", question: "How would you debug and optimize a C++ application with heavy memory churn?" },
+    { difficulty: "Hard", question: "How would you design lock-free data structures safely in modern C++?" }
+  ],
+  "Object-Oriented Programming": [
+    { difficulty: "Easy", question: "Explain encapsulation, inheritance, polymorphism, and abstraction with examples." },
+    { difficulty: "Easy", question: "When is composition preferred over inheritance?" },
+    { difficulty: "Medium", question: "How would you refactor a God object into cohesive classes?" },
+    { difficulty: "Medium", question: "How would you apply SOLID principles to improve maintainability?" },
+    { difficulty: "Hard", question: "How would you model complex domain behavior while avoiding over-engineering?" },
+    { difficulty: "Hard", question: "How would you design an extensible plugin architecture using OOP patterns?" }
+  ],
+  "Frontend Development": [
+    { difficulty: "Easy", question: "How would you improve accessibility for forms, buttons, and keyboard navigation?" },
+    { difficulty: "Easy", question: "What causes layout shift and how would you reduce it?" },
+    { difficulty: "Medium", question: "How would you design reusable component APIs for a frontend design system?" },
+    { difficulty: "Medium", question: "How would you manage client-side state for a medium-to-large app?" },
+    { difficulty: "Hard", question: "How would you optimize rendering and interaction performance on low-end devices?" },
+    { difficulty: "Hard", question: "How would you architect frontend observability for errors and UX metrics?" }
+  ],
+  "Backend Development": [
+    { difficulty: "Easy", question: "What is the difference between stateless and stateful backend services?" },
+    { difficulty: "Easy", question: "How would you validate and sanitize API input securely?" },
+    { difficulty: "Medium", question: "How would you implement idempotent APIs for payment-like operations?" },
+    { difficulty: "Medium", question: "How would you design role-based access control for backend endpoints?" },
+    { difficulty: "Hard", question: "How would you design a fault-tolerant service under partial dependency failures?" },
+    { difficulty: "Hard", question: "How would you tune backend throughput under high concurrency?" }
+  ],
+  "Full Stack Development": [
+    { difficulty: "Easy", question: "How would you structure a full-stack project for maintainability and scale?" },
+    { difficulty: "Easy", question: "How do you manage auth state across frontend and backend?" },
+    { difficulty: "Medium", question: "How would you design end-to-end error handling and user-friendly error states?" },
+    { difficulty: "Medium", question: "How would you implement caching across browser, CDN, and server layers?" },
+    { difficulty: "Hard", question: "How would you plan zero-downtime deployment for a full-stack application?" },
+    { difficulty: "Hard", question: "How would you diagnose and fix cross-layer performance bottlenecks?" }
+  ],
+  "Database (SQL / NoSQL)": [
+    { difficulty: "Easy", question: "When would you choose SQL over NoSQL, and vice versa?" },
+    { difficulty: "Easy", question: "What are database indexes and how do they improve query speed?" },
+    { difficulty: "Medium", question: "How would you design schema evolution without downtime?" },
+    { difficulty: "Medium", question: "How would you tune slow queries in a production database?" },
+    { difficulty: "Hard", question: "How would you design multi-region replication with consistency trade-offs?" },
+    { difficulty: "Hard", question: "How would you plan backup, restore, and disaster recovery for critical data?" }
+  ],
+  "Machine Learning": [
+    { difficulty: "Easy", question: "Explain the difference between supervised and unsupervised learning." },
+    { difficulty: "Easy", question: "What is overfitting and how can regularization help?" },
+    { difficulty: "Medium", question: "How would you evaluate a classification model beyond accuracy?" },
+    { difficulty: "Medium", question: "How would you build a feature engineering pipeline for tabular data?" },
+    { difficulty: "Hard", question: "How would you monitor model drift and trigger retraining in production?" },
+    { difficulty: "Hard", question: "How would you design a scalable batch + online ML inference architecture?" }
+  ],
+  "Artificial Intelligence": [
+    { difficulty: "Easy", question: "What is the difference between AI, ML, and deep learning?" },
+    { difficulty: "Easy", question: "How would you explain prompt engineering to a non-technical audience?" },
+    { difficulty: "Medium", question: "How would you evaluate response quality for an LLM-based assistant?" },
+    { difficulty: "Medium", question: "How would you reduce hallucinations in AI-generated responses?" },
+    { difficulty: "Hard", question: "How would you design guardrails for safe and reliable AI applications?" },
+    { difficulty: "Hard", question: "How would you architect retrieval-augmented generation for enterprise knowledge?" }
+  ],
+  DevOps: [
+    { difficulty: "Easy", question: "What is CI/CD and why is it essential in modern development?" },
+    { difficulty: "Easy", question: "How would you use environment variables safely across environments?" },
+    { difficulty: "Medium", question: "How would you design deployment pipelines with rollback support?" },
+    { difficulty: "Medium", question: "How would you monitor service health and alert on critical regressions?" },
+    { difficulty: "Hard", question: "How would you design autoscaling strategy for unpredictable traffic?" },
+    { difficulty: "Hard", question: "How would you improve reliability using SLOs, error budgets, and incident playbooks?" }
+  ]
+};
+
+Object.assign(QUESTION_BANK, {
+  ...ADDITIONAL_DOMAIN_QUESTIONS,
+  "Data Structures & Algorithms": QUESTION_BANK.DSA,
+  "HR / Behavioral": QUESTION_BANK.HR
+});
+
+const DOMAIN_ALIASES = {
+  DSA: "Data Structures & Algorithms",
+  "Web Dev": "Full Stack Development",
+  "Core CS": "Object-Oriented Programming",
+  HR: "HR / Behavioral"
+};
+
 const DIFFICULTY_PRIORITY = {
   Easy: ["Easy", "Medium", "Hard"],
   Medium: ["Medium", "Easy", "Hard"],
@@ -142,7 +254,8 @@ const personalize = (question, experience) => {
 };
 
 export const buildSessionQuestionPool = ({ domain, difficulty, experience, count = 12 }) => {
-  const bank = QUESTION_BANK[domain] || [];
+  const resolvedDomain = DOMAIN_ALIASES[domain] || domain;
+  const bank = QUESTION_BANK[resolvedDomain] || [];
   const priority = DIFFICULTY_PRIORITY[difficulty] || ["Medium", "Easy", "Hard"];
 
   const ordered = priority.flatMap((level) =>

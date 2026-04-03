@@ -1,5 +1,6 @@
 import InterviewSession from "../models/InterviewSession.js";
 import {
+  buildHeuristicRealtimeInsights,
   generateAnswerFeedback,
   generateFollowUpQuestion,
   generateQuestion,
@@ -7,7 +8,33 @@ import {
 } from "../services/aiService.js";
 import { buildSessionQuestionPool } from "../utils/questionBank.js";
 
-const allowedDomains = ["DSA", "Web Dev", "Core CS", "HR"];
+const TOTAL_TURNS = 5;
+const DEFAULT_TIME_WINDOW_MINUTES = 20;
+const MIN_TIME_WINDOW_MINUTES = 5;
+const MAX_TIME_WINDOW_MINUTES = 120;
+const SCHEDULE_FUTURE_BUFFER_MS = 15000;
+
+const allowedDomains = [
+  "JavaScript",
+  "Python",
+  "Java",
+  "C++",
+  "Data Structures & Algorithms",
+  "Object-Oriented Programming",
+  "Frontend Development",
+  "Backend Development",
+  "Full Stack Development",
+  "Database (SQL / NoSQL)",
+  "Machine Learning",
+  "Artificial Intelligence",
+  "DevOps",
+  "HR / Behavioral",
+  // Legacy values kept for backwards compatibility with older sessions.
+  "DSA",
+  "Web Dev",
+  "Core CS",
+  "HR"
+];
 const allowedDifficulty = ["Easy", "Medium", "Hard"];
 const allowedExperience = ["Fresher", "1-2 yrs", "3+ yrs"];
 
@@ -16,11 +43,100 @@ const avg = (numbers) => {
   return Math.round((numbers.reduce((sum, n) => sum + n, 0) / numbers.length) * 10) / 10;
 };
 
+const mergeUnique = (a = [], b = []) => [...new Set([...(a || []), ...(b || [])])];
+
+const normalizeTimeWindowMinutes = (value) => {
+  const parsed = Math.round(Number(value));
+  if (!Number.isFinite(parsed)) return DEFAULT_TIME_WINDOW_MINUTES;
+  return parsed;
+};
+
+const parseScheduleDate = (value) => {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed;
+};
+
+const getRemainingMs = (session) => {
+  if (!session.startedAt || !session.timeWindowMinutes) return null;
+  const endsAtMs =
+    new Date(session.startedAt).getTime() + Number(session.timeWindowMinutes) * 60 * 1000;
+  return endsAtMs - Date.now();
+};
+
+const buildTimeWindowPayload = (session) => {
+  const remainingMs = getRemainingMs(session);
+  return {
+    timeWindowMinutes: Number(session.timeWindowMinutes || DEFAULT_TIME_WINDOW_MINUTES),
+    scheduledFor: session.scheduledFor || null,
+    startedAt: session.startedAt || null,
+    remainingSeconds:
+      remainingMs === null ? null : Math.max(0, Math.ceil(remainingMs / 1000))
+  };
+};
+
+const completeIfWindowElapsed = async (session) => {
+  if (session.status !== "active") return false;
+  const remainingMs = getRemainingMs(session);
+  if (remainingMs === null || remainingMs > 0) return false;
+  session.status = "completed";
+  await session.save();
+  return true;
+};
+
+const getCurrentTurnIndex = (session) => session.turns.findIndex((turn) => !turn.answeredAt);
+
+const resolveFirstQuestion = async ({
+  domain,
+  difficulty,
+  experience,
+  questionPool = [],
+  askedQuestions = []
+}) => {
+  const poolQuestion = (questionPool[0] || "").trim();
+  if (poolQuestion) return poolQuestion;
+
+  const generated = await generateQuestion({
+    domain,
+    difficulty,
+    experience,
+    askedQuestions
+  });
+
+  return (generated?.question || "Tell me about a project you are proud of.").trim();
+};
+
 export const startInterview = async (req, res) => {
-  const { domain, difficulty, experience } = req.body;
+  const {
+    domain,
+    difficulty,
+    experience,
+    scheduledFor,
+    timeWindowMinutes
+  } = req.body;
 
   if (!allowedDomains.includes(domain) || !allowedDifficulty.includes(difficulty) || !allowedExperience.includes(experience)) {
     return res.status(400).json({ message: "Invalid interview setup" });
+  }
+
+  const parsedTimeWindow = normalizeTimeWindowMinutes(timeWindowMinutes);
+  if (
+    parsedTimeWindow < MIN_TIME_WINDOW_MINUTES ||
+    parsedTimeWindow > MAX_TIME_WINDOW_MINUTES
+  ) {
+    return res.status(400).json({
+      message: `Time window must be between ${MIN_TIME_WINDOW_MINUTES} and ${MAX_TIME_WINDOW_MINUTES} minutes`
+    });
+  }
+
+  const parsedScheduleDate = parseScheduleDate(scheduledFor);
+  if (scheduledFor && !parsedScheduleDate) {
+    return res.status(400).json({ message: "Invalid schedule time" });
+  }
+
+  if (parsedScheduleDate && parsedScheduleDate.getTime() < Date.now() - 60000) {
+    return res.status(400).json({ message: "Schedule time cannot be in the past" });
   }
 
   const questionPool = buildSessionQuestionPool({
@@ -30,17 +146,27 @@ export const startInterview = async (req, res) => {
     count: 12
   });
 
-  let firstQuestionText = questionPool[0];
-  if (!firstQuestionText) {
-    const firstQuestion = await generateQuestion({ domain, difficulty, experience, askedQuestions: [] });
-    firstQuestionText = firstQuestion.question;
-  }
+  const firstQuestionText = await resolveFirstQuestion({
+    domain,
+    difficulty,
+    experience,
+    questionPool,
+    askedQuestions: []
+  });
+
+  const isScheduled =
+    Boolean(parsedScheduleDate) &&
+    parsedScheduleDate.getTime() - Date.now() > SCHEDULE_FUTURE_BUFFER_MS;
 
   const session = await InterviewSession.create({
     user: req.user._id,
     domain,
     difficulty,
     experience,
+    status: isScheduled ? "scheduled" : "active",
+    scheduledFor: isScheduled ? parsedScheduleDate : null,
+    startedAt: isScheduled ? null : new Date(),
+    timeWindowMinutes: parsedTimeWindow,
     questionPool,
     turns: [
       {
@@ -49,28 +175,207 @@ export const startInterview = async (req, res) => {
     ]
   });
 
+  if (isScheduled) {
+    return res.status(201).json({
+      sessionId: session._id,
+      status: session.status,
+      message: "Interview scheduled successfully",
+      ...buildTimeWindowPayload(session)
+    });
+  }
+
   return res.status(201).json({
     sessionId: session._id,
-    firstQuestion: firstQuestionText
+    status: session.status,
+    firstQuestion: firstQuestionText,
+    ...buildTimeWindowPayload(session)
+  });
+};
+
+export const launchInterview = async (req, res) => {
+  const session = await InterviewSession.findOne({
+    _id: req.params.id,
+    user: req.user._id
+  });
+
+  if (!session) {
+    return res.status(404).json({ message: "Session not found" });
+  }
+
+  if (session.status === "completed") {
+    return res.status(409).json({
+      message: "Interview already completed",
+      finalReportReady: true
+    });
+  }
+
+  if (
+    session.status === "scheduled" &&
+    session.scheduledFor &&
+    Date.now() + 1000 < new Date(session.scheduledFor).getTime()
+  ) {
+    return res.status(409).json({
+      message: `Interview is scheduled for ${new Date(session.scheduledFor).toLocaleString()}`,
+      ...buildTimeWindowPayload(session)
+    });
+  }
+
+  if (session.status === "scheduled") {
+    session.status = "active";
+    session.startedAt = new Date();
+  }
+
+  if (session.status === "active" && !session.startedAt) {
+    session.startedAt = new Date();
+  }
+
+  if (!session.turns.length) {
+    const firstQuestionText = await resolveFirstQuestion({
+      domain: session.domain,
+      difficulty: session.difficulty,
+      experience: session.experience,
+      questionPool: session.questionPool,
+      askedQuestions: []
+    });
+    session.turns.push({ question: firstQuestionText });
+  }
+
+  const expired = await completeIfWindowElapsed(session);
+  if (expired) {
+    return res.status(410).json({
+      message: "Interview time window ended",
+      finalReportReady: true,
+      ...buildTimeWindowPayload(session)
+    });
+  }
+
+  const currentTurnIndex = getCurrentTurnIndex(session);
+  if (currentTurnIndex === -1) {
+    session.status = "completed";
+    await session.save();
+    return res.status(409).json({
+      message: "Interview already completed",
+      finalReportReady: true
+    });
+  }
+
+  await session.save();
+
+  return res.json({
+    sessionId: session._id,
+    status: session.status,
+    firstQuestion: session.turns[currentTurnIndex].question,
+    currentTurn: Math.min(TOTAL_TURNS, currentTurnIndex + 1),
+    totalTurns: TOTAL_TURNS,
+    ...buildTimeWindowPayload(session)
+  });
+};
+
+export const getSessionState = async (req, res) => {
+  const session = await InterviewSession.findOne({
+    _id: req.params.id,
+    user: req.user._id
+  });
+
+  if (!session) {
+    return res.status(404).json({ message: "Session not found" });
+  }
+
+  await completeIfWindowElapsed(session);
+
+  const currentTurnIndex = getCurrentTurnIndex(session);
+
+  return res.json({
+    sessionId: session._id,
+    status: session.status,
+    domain: session.domain,
+    difficulty: session.difficulty,
+    experience: session.experience,
+    currentQuestion: currentTurnIndex === -1 ? null : session.turns[currentTurnIndex].question,
+    currentTurn:
+      currentTurnIndex === -1
+        ? Math.min(TOTAL_TURNS, session.turns.length)
+        : Math.min(TOTAL_TURNS, currentTurnIndex + 1),
+    totalTurns: TOTAL_TURNS,
+    ...buildTimeWindowPayload(session)
   });
 };
 
 export const realtimeFeedback = async (req, res) => {
-  const { sessionId, partialAnswer } = req.body;
+  const { sessionId, partialAnswer = "", deltaText = "", stage = "fast" } = req.body;
 
   const session = await InterviewSession.findOne({ _id: sessionId, user: req.user._id });
   if (!session) {
     return res.status(404).json({ message: "Session not found" });
   }
 
-  const currentTurn = session.turns[session.turns.length - 1];
-  const liveInsights = await generateRealtimeFeedback({
+  if (session.status === "scheduled") {
+    return res.status(409).json({
+      message: `Interview is scheduled for ${new Date(session.scheduledFor).toLocaleString()}`,
+      ...buildTimeWindowPayload(session)
+    });
+  }
+
+  if (session.status === "completed") {
+    return res.status(409).json({ message: "Interview already completed" });
+  }
+
+  const expired = await completeIfWindowElapsed(session);
+  if (expired) {
+    return res.status(410).json({
+      message: "Interview time window ended",
+      finalReportReady: true,
+      ...buildTimeWindowPayload(session)
+    });
+  }
+
+  const currentTurnIndex = getCurrentTurnIndex(session);
+  if (currentTurnIndex === -1) {
+    return res.status(409).json({ message: "No active question for realtime analysis" });
+  }
+
+  const currentTurn = session.turns[currentTurnIndex];
+  const fastInsights = buildHeuristicRealtimeInsights({
     question: currentTurn.question,
     partialAnswer,
-    domain: session.domain
+    deltaText,
+    domain: session.domain,
+    stage: "fast"
   });
 
-  res.json(liveInsights);
+  const wordCount = partialAnswer.trim().split(/\s+/).filter(Boolean).length;
+  const shouldRunDeep = stage === "deep" && wordCount >= 12;
+
+  if (!shouldRunDeep) {
+    return res.json({
+      ...fastInsights,
+      analysisStage: "fast"
+    });
+  }
+
+  const deepInsights = await generateRealtimeFeedback({
+    question: currentTurn.question,
+    partialAnswer,
+    deltaText,
+    domain: session.domain,
+    stage: "deep"
+  });
+
+  const merged = {
+    ...fastInsights,
+    ...deepInsights,
+    analysisStage: "deep",
+    dimensions: {
+      ...fastInsights.dimensions,
+      ...(deepInsights?.dimensions || {})
+    },
+    detectedKeywords: mergeUnique(fastInsights.detectedKeywords, deepInsights.detectedKeywords),
+    missingKeywords: mergeUnique(deepInsights.missingKeywords, fastInsights.missingKeywords).slice(0, 6),
+    suggestions: mergeUnique(deepInsights.suggestions, fastInsights.suggestions).slice(0, 4),
+    coachingMove: deepInsights.coachingMove || fastInsights.coachingMove
+  };
+
+  return res.json(merged);
 };
 
 export const submitAnswer = async (req, res) => {
@@ -85,7 +390,30 @@ export const submitAnswer = async (req, res) => {
     return res.status(404).json({ message: "Session not found" });
   }
 
-  const currentTurnIndex = session.turns.findIndex((turn) => !turn.answeredAt);
+  if (session.status === "scheduled") {
+    return res.status(409).json({
+      message: `Interview is scheduled for ${new Date(session.scheduledFor).toLocaleString()}`,
+      ...buildTimeWindowPayload(session)
+    });
+  }
+
+  if (session.status === "completed") {
+    return res.status(409).json({
+      message: "Interview already completed",
+      finalReportReady: true
+    });
+  }
+
+  const expired = await completeIfWindowElapsed(session);
+  if (expired) {
+    return res.status(410).json({
+      message: "Interview time window ended",
+      finalReportReady: true,
+      ...buildTimeWindowPayload(session)
+    });
+  }
+
+  const currentTurnIndex = getCurrentTurnIndex(session);
   if (currentTurnIndex === -1) {
     return res.status(409).json({ message: "No pending question to answer" });
   }
@@ -99,18 +427,14 @@ export const submitAnswer = async (req, res) => {
     });
   }
 
-  // Keep final-answer path fast by using lightweight synchronous insights
-  // instead of another model call (realtime feedback already runs during speech).
-  const tokenCount = answer
-    .split(/\s+/)
-    .map((word) => word.trim())
-    .filter(Boolean).length;
-  const liveInsights = {
-    liveScore: Math.min(10, Math.max(1, Math.round(tokenCount / 12))),
-    detectedKeywords: [],
-    missingKeywords: tokenCount < 25 ? ["Add one concrete example", "Mention trade-offs"] : [],
-    suggestions: ["Keep your answer structured: context, approach, result"]
-  };
+  // Keep final-answer path fast while preserving richer realtime schema.
+  const liveInsights = buildHeuristicRealtimeInsights({
+    question: currentTurn.question,
+    partialAnswer: answer,
+    deltaText: answer,
+    domain: session.domain,
+    stage: "fast"
+  });
 
   const feedback = await generateAnswerFeedback({
     question: currentTurn.question,
@@ -155,7 +479,9 @@ export const submitAnswer = async (req, res) => {
   }
 
   const totalTurnsAfterCurrent = currentTurnIndex + 1;
-  const shouldEnd = totalTurnsAfterCurrent >= 5;
+  const remainingMsAfterAnswer = getRemainingMs(session);
+  const timeWindowEnded = remainingMsAfterAnswer !== null && remainingMsAfterAnswer <= 0;
+  const shouldEnd = totalTurnsAfterCurrent >= TOTAL_TURNS || timeWindowEnded;
 
   if (!shouldEnd) {
     session.turns.push({ question: nextQuestionText });
@@ -197,7 +523,9 @@ export const submitAnswer = async (req, res) => {
     realtimeInsights: liveInsights,
     nextQuestion: shouldEnd ? null : nextQuestionText,
     status: session.status,
-    finalReportReady: shouldEnd
+    finalReportReady: shouldEnd,
+    timeWindowEnded,
+    ...buildTimeWindowPayload(session)
   });
 };
 
@@ -223,14 +551,19 @@ export const getReport = async (req, res) => {
     domainAnalysis: session.domainAnalysis,
     turns: session.turns,
     status: session.status,
-    createdAt: session.createdAt
+    createdAt: session.createdAt,
+    scheduledFor: session.scheduledFor || null,
+    startedAt: session.startedAt || null,
+    timeWindowMinutes: Number(session.timeWindowMinutes || DEFAULT_TIME_WINDOW_MINUTES)
   });
 };
 
 export const getHistory = async (req, res) => {
   const sessions = await InterviewSession.find({ user: req.user._id })
     .sort({ createdAt: -1 })
-    .select("domain difficulty experience overallScore communicationScore confidenceScore status createdAt");
+    .select(
+      "domain difficulty experience overallScore communicationScore confidenceScore status createdAt scheduledFor startedAt timeWindowMinutes"
+    );
 
   res.json(sessions);
 };
