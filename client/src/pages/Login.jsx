@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
+import AnimatedPage, { fadeInUp } from "../components/AnimatedPage";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
@@ -20,7 +22,8 @@ export default function Login() {
   };
 
   return (
-    <section className="mx-auto mt-10 max-w-md">
+    <AnimatedPage>
+      <motion.section className="mx-auto mt-10 max-w-md" variants={fadeInUp} initial="hidden" animate="show">
       <div className="glass rounded-2xl p-6 shadow-glow">
         <h1 className="font-display text-2xl text-cyan-100">Login</h1>
         <p className="mt-1 text-sm text-slate-300">Continue your AI interview training.</p>
@@ -42,14 +45,22 @@ export default function Login() {
             required
           />
           {error && <p className="text-sm text-coral">{error}</p>}
-          <button className="w-full rounded-xl bg-accent px-4 py-2 font-semibold text-black" type="submit" disabled={loading}>
+          <motion.button
+            className="w-full rounded-xl bg-accent px-4 py-2 font-semibold text-black"
+            type="submit"
+            disabled={loading}
+            whileHover={{ y: -2, scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
+            transition={{ type: "spring", stiffness: 280, damping: 24 }}
+          >
             {loading ? "Signing in..." : "Login"}
-          </button>
+          </motion.button>
         </form>
         <p className="mt-4 text-sm text-slate-300">
           New here? <Link to="/register" className="text-cyan-200 underline">Create account</Link>
         </p>
       </div>
-    </section>
+      </motion.section>
+    </AnimatedPage>
   );
 }

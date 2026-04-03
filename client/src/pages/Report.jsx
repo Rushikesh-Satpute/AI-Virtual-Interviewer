@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { Link, useParams } from "react-router-dom";
+import AnimatedPage, { fadeInUp, staggerContainer } from "../components/AnimatedPage";
 import { useAuth } from "../context/AuthContext";
 import { getInterviewReport } from "../services/interviewService";
 
@@ -21,8 +23,9 @@ export default function Report() {
   }
 
   return (
-    <section className="space-y-6">
-      <div className="glass rounded-3xl p-6">
+    <AnimatedPage>
+      <motion.section className="space-y-6" variants={staggerContainer} initial="hidden" animate="show">
+      <motion.div className="glass rounded-3xl p-6" variants={fadeInUp}>
         <h1 className="font-display text-2xl text-cyan-100">Final Interview Report</h1>
         <p className="mt-1 text-sm text-slate-400">{report.domain} · {report.difficulty} · {report.experience}</p>
 
@@ -31,40 +34,47 @@ export default function Report() {
           <ScoreCard label="Communication" score={report.communicationScore} />
           <ScoreCard label="Confidence" score={report.confidenceScore} />
         </div>
-      </div>
+      </motion.div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="glass rounded-2xl p-5">
+      <motion.div className="grid gap-4 md:grid-cols-2" variants={fadeInUp}>
+        <motion.div className="glass rounded-2xl p-5" whileHover={{ y: -2 }} transition={{ duration: 0.22 }}>
           <h2 className="font-display text-sm uppercase tracking-wider text-cyan-200">Domain Strengths</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-200">
             {(report.domainAnalysis?.strengths || []).map((item) => <li key={item}>{item}</li>)}
           </ul>
-        </div>
-        <div className="glass rounded-2xl p-5">
+        </motion.div>
+        <motion.div className="glass rounded-2xl p-5" whileHover={{ y: -2 }} transition={{ duration: 0.22 }}>
           <h2 className="font-display text-sm uppercase tracking-wider text-cyan-200">Gap Areas</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-200">
             {(report.domainAnalysis?.gaps || []).map((item) => <li key={item}>{item}</li>)}
           </ul>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
-      <div className="glass rounded-2xl p-5">
+      <motion.div className="glass rounded-2xl p-5" variants={fadeInUp} whileHover={{ y: -2 }} transition={{ duration: 0.22 }}>
         <h2 className="font-display text-sm uppercase tracking-wider text-cyan-200">Improvement Plan</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-200">
           {(report.suggestions || []).map((item) => <li key={item}>{item}</li>)}
         </ul>
-      </div>
+      </motion.div>
 
+      <motion.div variants={fadeInUp}>
       <Link to="/dashboard" className="inline-block rounded-xl bg-accent px-4 py-2 font-semibold text-black">Back to Dashboard</Link>
-    </section>
+      </motion.div>
+      </motion.section>
+    </AnimatedPage>
   );
 }
 
 function ScoreCard({ label, score }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/25 p-4 text-center">
+    <motion.div
+      className="rounded-2xl border border-white/10 bg-black/25 p-4 text-center"
+      whileHover={{ y: -2.5, scale: 1.01 }}
+      transition={{ type: "spring", stiffness: 240, damping: 24 }}
+    >
       <p className="text-xs uppercase tracking-widest text-slate-400">{label}</p>
       <p className="mt-1 text-3xl font-bold text-lime">{score || 0}<span className="text-sm text-slate-300">/10</span></p>
-    </div>
+    </motion.div>
   );
 }

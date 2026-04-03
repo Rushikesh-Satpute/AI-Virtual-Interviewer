@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import AnimatedPage, { fadeInUp } from "../components/AnimatedPage";
 import { useAuth } from "../context/AuthContext";
 import { useInterview } from "../context/InterviewContext";
 import { startInterviewSession } from "../services/interviewService";
@@ -35,28 +37,33 @@ export default function InterviewSetup() {
   };
 
   return (
-    <section className="mx-auto max-w-3xl">
+    <AnimatedPage>
+      <motion.section className="mx-auto max-w-3xl" variants={fadeInUp} initial="hidden" animate="show">
       <div className="glass rounded-3xl p-6">
         <h1 className="font-display text-2xl text-cyan-100">Interview Setup</h1>
         <p className="mt-1 text-sm text-slate-300">Choose your target profile and let AI adapt the interview path dynamically.</p>
 
-        <form className="mt-6 grid gap-4 md:grid-cols-3" onSubmit={handleStart}>
+        <motion.form className="mt-6 grid gap-4 md:grid-cols-3" onSubmit={handleStart}>
           <Select label="Domain" value={form.domain} onChange={(value) => setForm((prev) => ({ ...prev, domain: value }))} options={options.domain} />
           <Select label="Difficulty" value={form.difficulty} onChange={(value) => setForm((prev) => ({ ...prev, difficulty: value }))} options={options.difficulty} />
           <Select label="Experience" value={form.experience} onChange={(value) => setForm((prev) => ({ ...prev, experience: value }))} options={options.experience} />
 
           {error && <p className="md:col-span-3 text-sm text-coral">{error}</p>}
 
-          <button
+          <motion.button
             type="submit"
             disabled={loading}
             className="md:col-span-3 rounded-xl bg-gradient-to-r from-accent to-coral px-4 py-3 font-semibold text-black"
+            whileHover={{ y: -2, scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
+            transition={{ type: "spring", stiffness: 260, damping: 22 }}
           >
             {loading ? "Initializing..." : "Launch Interview"}
-          </button>
-        </form>
+          </motion.button>
+        </motion.form>
       </div>
-    </section>
+      </motion.section>
+    </AnimatedPage>
   );
 }
 

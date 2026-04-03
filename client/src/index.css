@@ -8,8 +8,13 @@
   color-scheme: dark;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   @apply m-0 min-h-screen bg-bg text-slate-100 font-body;
+  overflow-x: hidden;
   background-image:
     radial-gradient(circle at 15% 20%, rgba(32, 217, 255, 0.15), transparent 30%),
     radial-gradient(circle at 82% 16%, rgba(255, 108, 138, 0.16), transparent 28%),
@@ -17,8 +22,26 @@ body {
     linear-gradient(160deg, #05070e, #0a1020 58%, #090d18);
 }
 
+body::before {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(32, 217, 255, 0.12), transparent 34%),
+    radial-gradient(circle at 72% 60%, rgba(255, 108, 138, 0.1), transparent 30%);
+  animation: ambientDrift 20s ease-in-out infinite alternate;
+}
+
 .glass {
   @apply bg-white/5 border border-white/10 backdrop-blur-xl;
+  transition: border-color 280ms ease, box-shadow 280ms ease, transform 280ms ease;
+}
+
+.glass:hover {
+  border-color: rgba(32, 217, 255, 0.28);
+  box-shadow: 0 8px 40px rgba(32, 217, 255, 0.08);
 }
 
 .scrollbar-slim::-webkit-scrollbar {
@@ -28,4 +51,26 @@ body {
 .scrollbar-slim::-webkit-scrollbar-thumb {
   background: linear-gradient(#20d9ff, #ff6c8a);
   border-radius: 999px;
+}
+
+@keyframes ambientDrift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    transform: translate3d(2%, 2%, 0) scale(1.08);
+    filter: blur(1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
