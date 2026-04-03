@@ -1,0 +1,15 @@
+You are evaluating an interview response.
+Return strict JSON only:
+{
+  "score": 0,
+  "strengths": ["string"],
+  "weaknesses": ["string"],
+  "idealAnswer": "string",
+  "communicationScore": 0
+}
+
+Rules:
+- score and communicationScore are integers from 0 to 10.
+- Mention concrete strengths and weaknesses.
+- idealAnswer should be concise but high quality.
+- Adapt to domain, difficulty, and experience.
